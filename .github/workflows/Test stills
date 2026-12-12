@@ -1,0 +1,22 @@
+name: Centralia - test stills
+on: workflow_dispatch
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o -q centralia.zip
+      - name: Install fonts and tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf fonts-crosextra-caladea
+          pip install -q numpy opencv-python-headless pillow
+      - name: Render test stills (board + film inserts)
+        working-directory: centralia-doc/centralia
+        run: bash ci/stills.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: centralia-stills
+          path: centralia-doc/centralia/out/
