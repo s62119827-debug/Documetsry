@@ -1,0 +1,79 @@
+name: Centralia - full render (step 7)
+on: workflow_dispatch
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o -q centralia.zip
+      - name: Install fonts and tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf fonts-crosextra-caladea
+          pip install -q numpy opencv-python-headless pillow
+      - name: Render board chunk
+        working-directory: centralia-doc/centralia
+        run: bash ci/board_shard.sh ${{ matrix.shard }} 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: board-part-${{ matrix.shard }}
+          path: centralia-doc/centralia/part_*.mp4
+          retention-days: 3
+  inserts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o -q centralia.zip
+      - name: Install fonts and tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf fonts-crosextra-caladea
+          pip install -q numpy opencv-python-headless pillow
+      - name: Render vintage insert
+        working-directory: centralia-doc/centralia
+        run: python3 vintage_engine.py full ${{ matrix.n }} insert${{ matrix.n }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: insert-${{ matrix.n }}
+          path: centralia-doc/centralia/insert${{ matrix.n }}.mp4
+          retention-days: 3
+  assemble:
+    needs: [board, inserts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o -q centralia.zip
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy opencv-python-headless pillow
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: board-part-*
+          path: centralia-doc/centralia/parts
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: insert-*
+          path: centralia-doc/centralia/inserts
+          merge-multiple: true
+      - name: Join chunks and splice inserts
+        working-directory: centralia-doc/centralia
+        run: bash ci/assemble.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: centralia-master-video
+          path: centralia-doc/centralia/master_video.mp4
+          retention-days: 7
