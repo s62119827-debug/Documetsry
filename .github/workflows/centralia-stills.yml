@@ -13,6 +13,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf fonts-crosextra-caladea
           pip install -q numpy opencv-python-headless pillow
+      - name: Fix map size (1600x1236)
+        working-directory: centralia-doc/centralia
+        run: |
+          python3 -c "import cv2; m=cv2.imread('assets/p10_raw.png'); print('map was', m.shape); cv2.imwrite('assets/p10_raw.png', cv2.resize(m, (1600, 1236), interpolation=cv2.INTER_AREA))"
       - name: Render one still per beat (115 frames, no video)
         working-directory: centralia-doc/centralia
         run: python3 board_engine.py stills "$(cat stills.txt)" stills.mp4
