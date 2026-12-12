@@ -19,7 +19,7 @@ jobs:
       - name: Get board chunks from the last full render
         uses: dawidd6/action-download-artifact@v6
         with:
-          workflow: centralia-render.yml
+          workflow: render.yml
           workflow_conclusion: ""
           name: board-part-.*
           name_is_regexp: true
@@ -27,7 +27,7 @@ jobs:
       - name: Get inserts from the last full render
         uses: dawidd6/action-download-artifact@v6
         with:
-          workflow: centralia-render.yml
+          workflow: render.yml
           workflow_conclusion: ""
           name: insert-.*
           name_is_regexp: true
