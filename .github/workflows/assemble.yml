@@ -16,22 +16,17 @@ jobs:
           sudo apt-get update -qq || true
           sudo apt-get install -y -qq ffmpeg
           pip install -q numpy opencv-python-headless pillow
-      - name: Get board chunks from the last full render
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          workflow: render.yml
-          workflow_conclusion: ""
-          name: board-part-.*
-          name_is_regexp: true
-          path: centralia-doc/centralia/parts
-      - name: Get inserts from the last full render
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          workflow: render.yml
-          workflow_conclusion: ""
-          name: insert-.*
-          name_is_regexp: true
-          path: centralia-doc/centralia/inserts
+      - name: Get chunks and inserts from the last full render
+        working-directory: centralia-doc/centralia
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=board-part-0&per_page=20" --jq '[.artifacts[] | select(.expired==false)][0].workflow_run.id')
+          echo "Using render run: $RUN"
+          test -n "$RUN" && test "$RUN" != "null"
+          gh run download "$RUN" -R "${{ github.repository }}" -p 'board-part-*' -D parts
+          gh run download "$RUN" -R "${{ github.repository }}" -p 'insert-*' -D inserts
+          find parts inserts -name '*.mp4' | sort
       - name: Join chunks and splice inserts
         working-directory: centralia-doc/centralia
         run: bash ci/assemble.sh
