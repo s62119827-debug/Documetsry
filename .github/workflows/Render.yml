@@ -2,7 +2,7 @@ name: Centralia - full render (step 7)
 on: workflow_dispatch
 jobs:
   board:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -13,7 +13,8 @@ jobs:
       - run: unzip -o -q centralia.zip
       - name: Install fonts and tools
         run: |
-          sudo apt-get update -qq
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update -qq || true
           sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf fonts-crosextra-caladea
           pip install -q numpy opencv-python-headless pillow
       - name: Render board chunk
@@ -25,7 +26,7 @@ jobs:
           path: centralia-doc/centralia/part_*.mp4
           retention-days: 3
   inserts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -36,7 +37,8 @@ jobs:
       - run: unzip -o -q centralia.zip
       - name: Install fonts and tools
         run: |
-          sudo apt-get update -qq
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update -qq || true
           sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf fonts-crosextra-caladea
           pip install -q numpy opencv-python-headless pillow
       - name: Render vintage insert
@@ -49,14 +51,15 @@ jobs:
           retention-days: 3
   assemble:
     needs: [board, inserts]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o -q centralia.zip
       - name: Install tools
         run: |
-          sudo apt-get update -qq
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update -qq || true
           sudo apt-get install -y -qq ffmpeg
           pip install -q numpy opencv-python-headless pillow
       - uses: actions/download-artifact@v4
