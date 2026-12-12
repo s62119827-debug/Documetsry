@@ -13,10 +13,20 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf fonts-crosextra-caladea
           pip install -q numpy opencv-python-headless pillow
-      - name: Fix map size (1600x1236)
+      - name: Patch map size in engine
         working-directory: centralia-doc/centralia
         run: |
-          python3 -c "import cv2; m=cv2.imread('assets/p10_raw.png'); print('map was', m.shape); cv2.imwrite('assets/p10_raw.png', cv2.resize(m, (1600, 1236), interpolation=cv2.INTER_AREA))"
+          python3 - <<'PY'
+          p = 'board_engine.py'; s = open(p).read()
+          old = "m = cv2.resize(m, (int(m.shape[1]*MS), int(m.shape[0]*MS)), interpolation=cv2.INTER_CUBIC)"
+          new = "m = cv2.resize(m, (int(1600*MS), int(1600*MS*m.shape[0]/m.shape[1])), interpolation=cv2.INTER_AREA)"
+          if old in s:
+              s = s.replace(old, new); open(p, 'w').write(s); print("PATCHED map size")
+          elif new in s or "1600*MS" in s:
+              print("already fixed")
+          else:
+              raise SystemExit("patch line not found")
+          PY
       - name: Render one still per beat (115 frames, no video)
         working-directory: centralia-doc/centralia
         run: python3 board_engine.py stills "$(cat stills.txt)" stills.mp4
