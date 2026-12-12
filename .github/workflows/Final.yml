@@ -1,0 +1,35 @@
+name: Centralia - sound and final video (step 8)
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: read
+jobs:
+  sound:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o -q centralia.zip
+      - name: Install tools
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy
+      - name: Get the master video from step 7
+        working-directory: centralia-doc/centralia
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=centralia-master-video&per_page=20" --jq '[.artifacts[] | select(.expired==false)][0].workflow_run.id')
+          echo "Using run: $RUN"
+          test -n "$RUN" && test "$RUN" != "null"
+          gh run download "$RUN" -R "${{ github.repository }}" -n centralia-master-video -D master
+      - name: Sound bed + mix (skill scripts)
+        working-directory: centralia-doc/centralia
+        run: bash ci/sound.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: centralia-final
+          path: centralia-doc/centralia/centralia_final.mp4
+          retention-days: 7
